@@ -1,7 +1,7 @@
 {
-  "name": "shdw_bio",
+  "name": "sotka",
   "version": "1.0.0",
-  "description": "Optimized and beautified Personal Bio Card",
+  "description": "Сотка — био @s0tkka",
   "main": "index.html",
   "scripts": {
     "build": "node minify.js"
@@ -9,6 +9,7 @@
   "devDependencies": {
     "clean-css": "^5.3.3",
     "html-minifier-terser": "^7.2.0",
-    "terser": "^5.31.1"
+    "terser": "^5.31.1",
+    "three": "0.180.0"
   }
 }

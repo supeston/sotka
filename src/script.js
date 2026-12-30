@@ -1,1116 +1,412 @@
+const $ = selector => document.querySelector(selector);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const edit = $('#edit');
+const stage = $('.stage');
+const links = Array.from(document.querySelectorAll('.link'));
+const portraitMode = matchMedia('(max-aspect-ratio:1/1)');
+const clamp = x => Math.max(0, Math.min(1, x));
+const smooth = t => t*t*(3-2*t);
+const drop = 6.19;
 
-const TG_USERNAME = "s0tkka";
-const DEFAULT_AVATAR = "avatars/current_avatar.jpg";
-
-let currentVideoIndex = 0;
-let isSwitchingVideo = false;
-let videoElements = [];
-const DELTA_FORCE_ID = "27544840130911559978";
-let isBirthday = false;
-let birthdaySynth = null;
-
-class HappyBirthdayAudio {
-  constructor() {
-    this.audio = new Audio('happy.mp3');
-    this.audio.loop = true;
-    this.audio.volume = 0.5;
-    this.audio.preload = 'auto';
-    this.audio.load(); 
-  }
-
-  start() {
-    this.audio.play().catch(e => console.log('Audio playback failed:', e));
-  }
-
-  stop() {
-    this.audio.pause();
-    this.audio.currentTime = 0;
-  }
-}
-
-function checkBirthday() {
-  const today = new Date();
-  isBirthday = today.getMonth() === 5 && today.getDate() === 26;
-  return isBirthday;
-}
-
-function getBirthdayTooltipText() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const birthYear = 2011; 
-  const age = Math.min(year - birthYear, 25);
-  
-  let ageString = "";
-  const lastDigit = age % 10;
-  const lastTwoDigits = age % 100;
-  if (lastTwoDigits >= 11 && lastTwoDigits <= 14) {
-    ageString = `${age} лет`;
-  } else if (lastDigit === 1) {
-    ageString = `${age} год`;
-  } else if (lastDigit >= 2 && lastDigit <= 4) {
-    ageString = `${age} года`;
-  } else {
-    ageString = `${age} лет`;
-  }
-
-  const birthdayThisYear = new Date(year, 5, 26);
-  const isTodayBirthday = now.getMonth() === 5 && now.getDate() === 26;
-  
-  if (isTodayBirthday) {
-    return `Сегодня мне исполнилось ${ageString}!`;
-  }
-  
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (todayStart >= birthdayThisYear) {
-    return `В этом году мне исполнилось ${ageString}!`;
-  } else {
-    return `В этом году мне исполнится ${ageString}!`;
-  }
-}
-
-function initBirthdayState() {
-  checkBirthday();
-  const tooltipTextEl = document.getElementById("cake-tooltip-text");
-  if (tooltipTextEl) {
-    tooltipTextEl.textContent = getBirthdayTooltipText();
-  }
-  
-  if (isBirthday) {
-    document.body.classList.add("birthday-theme");
-    if (!birthdaySynth) {
-      birthdaySynth = new HappyBirthdayAudio();
-    }
-
-    const cakeContainer = document.getElementById("birthday-cake-container");
-    const bioCardElement = document.querySelector(".bio-card");
-    if (cakeContainer && bioCardElement) {
-      let isCakeClicked = false;
-      cakeContainer.addEventListener("mouseenter", () => bioCardElement.classList.add("cake-expanded"));
-      cakeContainer.addEventListener("mouseleave", () => {
-        if (!isCakeClicked) bioCardElement.classList.remove("cake-expanded");
-      });
-      cakeContainer.addEventListener("click", () => {
-        isCakeClicked = !isCakeClicked;
-        if (isCakeClicked) bioCardElement.classList.add("cake-expanded");
-        else bioCardElement.classList.remove("cake-expanded");
-      });
-    }
-  }
-}
-const entryScreen = document.getElementById("entry-screen");
-const mainContent = document.getElementById("main-content");
-const avatar = document.getElementById("avatar");
-const deltaForceBtn = document.getElementById("delta-force-btn");
-const copyNotification = document.getElementById("copy-notification");
-
-const redirectModal = document.getElementById("redirect-modal");
-const successModal = document.getElementById("success-modal");
-const bioCard = document.querySelector(".bio-card");
-const redirectIconContainer = document.getElementById("redirect-icon-container");
-const redirectText = document.getElementById("redirect-text");
-const progressFill = document.getElementById("progress-fill");
-const progressPercentage = document.getElementById("progress-percentage");
-const socialLinks = document.querySelectorAll(".social-link:not(.delta-force)");
-
-let glowTimeout = null;
-
-
-function initAvatar() {
-  const avatarEl = document.getElementById("avatar");
-  try {
-    localStorage.removeItem("shdw_tg_avatar");
-  } catch (e) {}
-
-  if (avatarEl) {
-    avatarEl.onerror = () => {
-      if (avatarEl.src !== DEFAULT_AVATAR && !avatarEl.src.endsWith(DEFAULT_AVATAR)) {
-        avatarEl.src = DEFAULT_AVATAR;
+for (const image of document.querySelectorAll('#avatar, .wing img')) {
+  function retry() {
+    image.removeEventListener('error',retry);
+    image.addEventListener('error',()=>{
+      if (image.id==='avatar') {
+        image.classList.add('backup');
+        image.src='avatars/current_avatar.jpg';
+      } else {
+        $('.wings').hidden=true;
       }
-    };
+    },{once:true});
+    image.src=image.getAttribute('src')+'?retry=1';
   }
+  image.addEventListener('error',retry);
+  if (image.complete&&!image.naturalWidth) retry();
 }
 
-function preloadImages() {
-  initAvatar();
-}
+const glyphs = [
+  ['..#######..','.#########.','###########','###.....###','###........','###........','###........','###.....###','###########','.#########.','..#######..'],
+  ['..#######..','.#########.','###########','###.....###','###.....###','###.....###','###.....###','###.....###','###########','.#########.','..#######..'],
+  ['###########','###########','###########','....###....','....###....','....###....','....###....','....###....','....###....','....###....','....###....'],
+  ['###.....###','###....####','###...####.','###..####..','###.####...','#######....','########...','###..####..','###...####.','###....####','###.....###'],
+  ['....####....','...######...','...######...','..###..###..','..###..###..','.###....###.','.##########.','.##########.','####....####','###......###','###......###']
+];
 
-function startAvatarRotation() {}
-function stopAvatarRotation() {}
-
-
-
-
-function setupVideoLoop() {
-  videoElements = [
-    document.getElementById("bg-video-0"),
-    document.getElementById("bg-video-1"),
-    document.getElementById("bg-video-2")
-  ].filter(Boolean);
-
-  if (videoElements.length <= 1) {
-    videoElements.forEach(vid => {
-      vid.preload = "auto";
-      vid.loop = true;
-      vid.addEventListener("ended", () => {
-        vid.currentTime = 0;
-        vid.play().catch(() => {});
-      });
-    });
-    return;
+function dotName() {
+  const heading = $('h1');
+  const canvas = $('#nickname');
+  const ctx = canvas.getContext('2d');
+  const dots = [];
+  let columns = 0;
+  for (const glyph of glyphs) {
+    glyph.forEach((line,y) => [...line].forEach((bit,x) => {
+      if (bit === '#') dots.push({x:columns+x+.5,y:y+.5,dx:0,dy:0,vx:0,vy:0,seed:Math.random()});
+    }));
+    columns += glyph[0].length+1.75;
   }
-
-  videoElements.forEach((vid, index) => {
-    vid.preload = "auto";
-    vid.addEventListener("timeupdate", () => {
-      if (index === currentVideoIndex && !isSwitchingVideo && vid.duration > 0) {
-        if (vid.currentTime >= vid.duration - 0.08) {
-          transitionToNextVideo();
-        }
-      }
-    });
-    vid.addEventListener("ended", () => {
-      if (index === currentVideoIndex && !isSwitchingVideo) {
-        transitionToNextVideo();
-      }
-    });
+  columns -= 1.75;
+  let sx, sy, pixel, width, height, hold;
+  let pointer = null;
+  let touch = null;
+  let settleBy = 0;
+  let dirty = true;
+  function resize() {
+    const dpr = Math.min(3,Math.max(1.5,devicePixelRatio));
+    canvas.width = Math.round(canvas.clientWidth*dpr);
+    canvas.height = Math.round(canvas.clientHeight*dpr);
+    width = canvas.width;
+    height = canvas.height;
+    sx = heading.clientWidth*dpr/columns;
+    sy = heading.clientHeight*dpr/11;
+    pixel = Math.min(sx,sy);
+    dirty = true;
+  }
+  resize();
+  new ResizeObserver(resize).observe(heading);
+  function point(e) {
+    const bounds = heading.getBoundingClientRect();
+    return {x:(e.clientX-bounds.left)*columns/bounds.width,y:(e.clientY-bounds.top)*11/bounds.height};
+  }
+  function stop() {
+    clearTimeout(hold);
+    settleBy = performance.now()+800;
+    pointer = null;
+    touch = null;
+  }
+  heading.addEventListener('pointerdown',e=>{
+    if (!e.isPrimary || e.pointerType==='mouse') return;
+    heading.setPointerCapture(e.pointerId);
+    touch = point(e);
+    hold = setTimeout(()=>{pointer=touch},280);
   });
-}
-
-function transitionToNextVideo() {
-  if (isSwitchingVideo || videoElements.length <= 1) return;
-  isSwitchingVideo = true;
-
-  const prevIndex = currentVideoIndex;
-  const currentVid = videoElements[prevIndex];
-  const nextIndex = (prevIndex + 1) % videoElements.length;
-  const nextVid = videoElements[nextIndex];
-
-  if (!nextVid) {
-    isSwitchingVideo = false;
-    return;
-  }
-
-  nextVid.currentTime = 0;
-  if (isBirthday) {
-    nextVid.muted = true;
-    nextVid.volume = 0;
-  } else {
-    nextVid.muted = false;
-    nextVid.volume = 1;
-  }
-
-  const finish = () => {
-    if (currentVid && currentVid !== nextVid) {
-      currentVid.classList.remove("active");
-      currentVid.pause();
-      currentVid.currentTime = 0;
+  heading.addEventListener('pointermove',e=>{
+    if (!e.isPrimary) return;
+    if (e.pointerType==='mouse') pointer = point(e);
+    else if (touch) {
+      touch=point(e);
+      if (pointer) pointer=touch;
     }
-    currentVideoIndex = nextIndex;
-    isSwitchingVideo = false;
+  });
+  heading.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse') pointer=point(e)});
+  heading.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse') stop()});
+  heading.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse') stop()});
+  for (const event of ['pointercancel','lostpointercapture','focusout']) heading.addEventListener(event,stop);
+  heading.addEventListener('contextmenu',e=>e.preventDefault());
+  heading.addEventListener('keydown',e=>{
+    if (e.code==='Space'||e.key==='Enter') {
+      e.preventDefault();
+      pointer={x:columns*.5,y:5.5};
+    }
+  });
+  heading.addEventListener('keyup',stop);
+  window.addEventListener('blur',stop);
+  document.addEventListener('visibilitychange',stop);
+  return (time,dt) => {
+    if (!dirty && !pointer) return;
+    dirty = false;
+    ctx.clearRect(0,0,width,height);
+    const gradient = ctx.createLinearGradient(0,height/2-5.5*sy,0,height/2+5.5*sy);
+    gradient.addColorStop(0,'#050505');
+    gradient.addColorStop(.68,'#0c0c0c');
+    gradient.addColorStop(1,'#444');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    const step = Math.min(2,dt*60);
+    const settled = !pointer && performance.now()>=settleBy;
+    for (const p of dots) {
+      let tx=0, ty=0, effect=0;
+      if (pointer) {
+        const dx=p.x-pointer.x, dy=p.y-pointer.y;
+        const distance=Math.hypot(dx,dy);
+        effect=smooth(clamp(1-distance/17));
+        const direction=Math.atan2(dy,dx)+2.9*(p.seed-.5)+.26*Math.sin(3*time+p.x);
+        const offset=effect*(5+8*p.seed)*(reduce.matches ? .24 : 1);
+        tx=Math.cos(direction)*offset;
+        ty=Math.sin(direction)*offset*.64;
+      }
+      const damping = Math.pow(.72,step);
+      p.vx=(p.vx+(tx-p.dx)*.091*step)*damping;
+      p.vy=(p.vy+(ty-p.dy)*.091*step)*damping;
+      p.dx+=p.vx*step;
+      p.dy+=p.vy*step;
+      if (!settled && Math.abs(p.dx)+Math.abs(p.dy)+Math.abs(p.vx)+Math.abs(p.vy)>.005) dirty = true;
+      else if (!pointer) p.dx=p.dy=p.vx=p.vy=0;
+      const radius=pixel*(.443-.046*Math.pow(p.y/11,3))*(1-.36*effect);
+      const x=width/2+(p.x-columns*.5+p.dx)*sx, y=height/2+(p.y-5.5+p.dy)*sy;
+      ctx.moveTo(x+radius,y);
+      ctx.arc(x,y,radius,0,Math.PI*2);
+    }
+    ctx.fill();
+    heading.classList.add('ready');
   };
-
-  nextVid.classList.add("active");
-  const playPromise = nextVid.play();
-
-  if (playPromise !== undefined) {
-    playPromise.then(finish).catch(err => {
-      console.warn("Unmuted play rejected on transition, retrying muted:", err);
-      nextVid.muted = true;
-      nextVid.play().then(finish).catch(finish);
-    });
-  } else {
-    finish();
-  }
 }
 
-function playVideo() {
-  const currentVid = videoElements[currentVideoIndex] || videoElements[0];
-  if (!currentVid) return;
-
-  if (isBirthday) {
-    currentVid.muted = true;
-    currentVid.volume = 0;
-  } else {
-    currentVid.muted = false;
-    currentVid.volume = 1;
+function atmosphere() {
+  const canvas = $('#dust');
+  const ctx = canvas.getContext('2d');
+  let width,height,lastTime=-1;
+  function resize() {
+    lastTime=-1;
+    width = innerWidth;
+    height = innerHeight;
+    const dpr = Math.min(devicePixelRatio,1.5);
+    canvas.width = width*dpr;
+    canvas.height = height*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
   }
-
-  const p = currentVid.play();
-  if (p !== undefined) {
-    p.catch(e => {
-      console.warn("Audio play rejected, falling back to muted:", e);
-      currentVid.muted = true;
-      currentVid.play().catch(err => {
-        console.warn("Muted play failed:", err);
-      });
-    });
-  }
-}
-
-
-function handleEntryClick() {
-  entryScreen.classList.add("hidden");
-  setTimeout(() => {
-    mainContent.classList.add("visible");
-    startAllSnow();
-  }, 300);
-
-  // Directly play the active video within the user gesture to satisfy mobile policies
-  const activeVid = videoElements[currentVideoIndex] || videoElements[0];
-  if (activeVid) {
-    if (isBirthday) {
-      activeVid.muted = true;
-      activeVid.volume = 0;
-    } else {
-      activeVid.muted = false;
-      activeVid.volume = 1;
-    }
-    const p = activeVid.play();
-    if (p !== undefined) {
-      p.catch(() => {
-        activeVid.muted = true;
-        activeVid.play().catch(e => console.warn(e));
-      });
-    }
-  }
-
-  // Warm-up and unlock other video elements within user gesture
-  videoElements.forEach((vid, i) => {
-    if (i !== currentVideoIndex && vid) {
-      vid.muted = true;
-      const p2 = vid.play();
-      if (p2 !== undefined) {
-        p2.then(() => {
-          vid.pause();
-          vid.currentTime = 0;
-        }).catch(() => {});
-      }
-    }
-  });
-
-  if (isBirthday) {
-    if (!birthdaySynth) {
-      birthdaySynth = new HappyBirthdayAudio();
-    }
-    birthdaySynth.start();
-  }
-  startAvatarRotation();
-}
-
-
-class SnowEffect {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
-    this.snowflakes = [];
-    this.maxSnowflakes = 45;
-    this.isRunning = false;
-    this.animationFrameId = null;
-
-    this.resize();
-    window.addEventListener("resize", () => this.resize());
-  }
-
-  resize() {
-    if (this.canvas && this.canvas.parentElement) {
-      this.canvas.width = this.canvas.parentElement.offsetWidth;
-      this.canvas.height = this.canvas.parentElement.offsetHeight;
-    }
-  }
-
-  createSnowflake() {
-    return {
-      x: Math.random() * this.canvas.width,
-      y: -5,
-      radius: Math.random() * 2 + 0.5,
-      speed: Math.random() * 0.8 + 0.3,
-      opacity: Math.random() * 0.5 + 0.2,
-      swing: Math.random() * 2 - 1,
-      swingSpeed: Math.random() * 0.02 + 0.01
-    };
-  }
-
-  update() {
-    if (this.snowflakes.length < this.maxSnowflakes && Math.random() > 0.9) {
-      this.snowflakes.push(this.createSnowflake());
-    }
-
-    for (let i = this.snowflakes.length - 1; i >= 0; i--) {
-      const f = this.snowflakes[i];
-      f.y += f.speed;
-      f.x += Math.sin(f.y * f.swingSpeed) * f.swing * 0.3;
-
-      if (f.y > this.canvas.height + 5) {
-        this.snowflakes.splice(i, 1);
-      }
-    }
-  }
-
-  draw() {
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    for (let i = 0; i < this.snowflakes.length; i++) {
-      const f = this.snowflakes[i];
-      this.ctx.beginPath();
-      this.ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-      this.ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-      this.ctx.fill();
-    }
-  }
-
-  animate() {
-    if (!this.isRunning) return;
-    this.update();
-    this.draw();
-    this.animationFrameId = requestAnimationFrame(() => this.animate());
-  }
-
-  start() {
-    if (this.isRunning) return;
-    this.isRunning = true;
-    this.animate();
-  }
-
-  stop() {
-    this.isRunning = false;
-    if (this.animationFrameId) {
-      cancelAnimationFrame(this.animationFrameId);
-      this.animationFrameId = null;
-    }
-    if (this.ctx) {
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    }
-  }
-}
-
-class ParticleTextSystem {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.particles = [];
-    this.width = 0;
-    this.height = 0;
-    this.dpr = 1;
-    this.isMobile = false;
-
-    this.pointer = {
-      x: -9999,
-      y: -9999,
-      active: false
-    };
-
-    this.text = 'СОТКА';
-    this.fontFamily = 'Unbounded';
-    this.fontWeight = '900';
-    this.influenceRadius = 85;
-    this.maxPush = 14;
-    this.springFactor = 0.15;
-
-    // Theme color management
-    this.themeWeight = 0;
-    this.targetThemeWeight = 0;
-    this.currentThemeR = 255;
-    this.currentThemeG = 255;
-    this.currentThemeB = 255;
-    this.targetThemeR = 255;
-    this.targetThemeG = 255;
-    this.targetThemeB = 255;
-
-    this.isRunning = false;
-    this.animationFrameId = null;
-    this.resizeTimeout = null;
-
-    this.setupListeners();
-    this.init();
-  }
-
-  setTheme(themeName) {
-    const THEME_COLORS = {
-      telegram: { r: 34, g: 158, b: 217 },    // #229ED9
-      tiktok:   { r: 254, g: 44, b: 85 },     // #fe2c55
-      roblox:   { r: 45, g: 115, b: 255 },    // #2d73ff
-      delta:    { r: 0, g: 255, b: 136 }      // #00ff88
-    };
-
-    const theme = THEME_COLORS[themeName];
-    if (theme) {
-      this.targetThemeR = theme.r;
-      this.targetThemeG = theme.g;
-      this.targetThemeB = theme.b;
-      this.targetThemeWeight = 1.0;
-    } else {
-      this.targetThemeWeight = 0.0;
-    }
-  }
-
-  setupListeners() {
-    const handlePointerMove = (e) => {
-      if (!this.canvas) return;
-      const rect = this.canvas.getBoundingClientRect();
-      const margin = 120;
-      if (
-        e.clientX >= rect.left - margin &&
-        e.clientX <= rect.right + margin &&
-        e.clientY >= rect.top - margin &&
-        e.clientY <= rect.bottom + margin
-      ) {
-        this.pointer.x = e.clientX - rect.left;
-        this.pointer.y = e.clientY - rect.top;
-        this.pointer.active = true;
-      } else {
-        this.pointer.active = false;
-      }
-    };
-
-    const handlePointerLeave = () => {
-      this.pointer.active = false;
-    };
-
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('pointerdown', handlePointerMove, { passive: true });
-    window.addEventListener('pointerup', handlePointerLeave, { passive: true });
-    window.addEventListener('pointercancel', handlePointerLeave, { passive: true });
-    document.addEventListener('mouseleave', handlePointerLeave, { passive: true });
-
-    window.addEventListener('touchmove', (e) => {
-      if (e.touches && e.touches.length > 0) {
-        handlePointerMove(e.touches[0]);
-      }
-    }, { passive: true });
-    window.addEventListener('touchend', handlePointerLeave, { passive: true });
-
-    window.addEventListener('resize', () => {
-      if (this.resizeTimeout) clearTimeout(this.resizeTimeout);
-      this.resizeTimeout = setTimeout(() => {
-        this.handleResize();
-      }, 100);
-    }, { passive: true });
-  }
-
-  async init() {
-    try {
-      if (document.fonts) {
-        await document.fonts.load('900 50px "Unbounded"');
-        await document.fonts.ready;
-      }
-    } catch (e) {
-      console.warn('Font loading error:', e);
-    }
-
-    this.buildParticles();
-    this.start();
-
-    if (document.fonts) {
-      document.fonts.ready.then(() => {
-        this.buildParticles();
-      });
-    }
-  }
-
-  handleResize() {
-    if (!this.canvas) return;
-    const rect = this.canvas.getBoundingClientRect();
-    const w = Math.round(rect.width);
-    const h = Math.round(rect.height);
-    if (w !== this.width || h !== this.height) {
-      this.buildParticles();
-      for (let i = 0; i < this.particles.length; i++) {
-        this.particles[i].alpha = this.particles[i].baseAlpha;
-      }
-    }
-  }
-
-  buildParticles() {
-    if (!this.canvas) return;
-
-    this.isMobile = window.innerWidth <= 480;
-    const rect = this.canvas.getBoundingClientRect();
-    const cssWidth = Math.round(rect.width) || (this.isMobile ? 256 : 300);
-    const cssHeight = Math.round(rect.height) || (this.isMobile ? 56 : 76);
-
-    this.width = cssWidth;
-    this.height = cssHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-
-    this.canvas.width = Math.round(cssWidth * this.dpr);
-    this.canvas.height = Math.round(cssHeight * this.dpr);
-
-    const fontSize = this.isMobile ? 38 : 50;
-    const scaleY = this.isMobile ? 1.4 : 1.5;
-    const letterGap = this.isMobile ? 6 : 9;
-    const step = 2;
-    const baseRadius = this.isMobile ? 0.72 : 0.78;
-
-    this.influenceRadius = this.isMobile ? 70 : 85;
-    this.maxPush = this.isMobile ? 11 : 15;
-
-    const offCanvas = document.createElement('canvas');
-    offCanvas.width = cssWidth;
-    offCanvas.height = cssHeight;
-    const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
-
-    offCtx.save();
-    offCtx.translate(cssWidth / 2, cssHeight / 2);
-    offCtx.scale(1, scaleY);
-    offCtx.font = `${this.fontWeight} ${fontSize}px "${this.fontFamily}", sans-serif`;
-    offCtx.textBaseline = 'alphabetic';
-    offCtx.fillStyle = '#ffffff';
-
-    const chars = ['С', 'О', 'Т', 'К', 'А'];
-    const widths = chars.map(ch => offCtx.measureText(ch).width);
-    const sumWidths = widths.reduce((a, b) => a + b, 0);
-    const totalWidth = sumWidths + (chars.length - 1) * letterGap;
-
-    const m = offCtx.measureText('О');
-    const yOffset = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-
-    let currentX = -totalWidth / 2;
-    for (let i = 0; i < chars.length; i++) {
-      offCtx.textAlign = 'left';
-      offCtx.fillText(chars[i], currentX, yOffset);
-      currentX += widths[i] + letterGap;
-    }
-    offCtx.restore();
-
-    const imgData = offCtx.getImageData(0, 0, cssWidth, cssHeight).data;
-
-    const startX = Math.floor((cssWidth % step) / 2);
-    const startY = Math.floor((cssHeight % step) / 2);
-
-    let minY = Infinity;
-    let maxY = -Infinity;
-
-    for (let y = startY; y < cssHeight; y += step) {
-      for (let x = startX; x < cssWidth; x += step) {
-        const idx = (y * cssWidth + x) * 4 + 3;
-        if (imgData[idx] > 120) {
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-
-    const textHeight = Math.max(maxY - minY, 1);
-    const newParticles = [];
-
-    for (let y = startY; y < cssHeight; y += step) {
-      for (let x = startX; x < cssWidth; x += step) {
-        const idx = (y * cssWidth + x) * 4 + 3;
-        const alpha = imgData[idx];
-
-        if (alpha > 120) {
-          const normY = Math.max(0, Math.min(1, (y - minY) / textHeight));
-          let defR, defG, defB, baseAlpha;
-          if (normY <= 0.4) {
-            defR = 255;
-            defG = 255;
-            defB = 255;
-            baseAlpha = 1.0;
-          } else {
-            const t = (normY - 0.4) / 0.6;
-            defR = Math.round(255 - t * (255 - 184));
-            defG = Math.round(255 - t * (255 - 184));
-            defB = Math.round(255 - t * (255 - 192));
-            baseAlpha = 1.0 - t * 0.22;
-          }
-
-          const edgeWeight = Math.min(1, alpha / 220);
-          baseAlpha *= edgeWeight;
-
-          newParticles.push({
-            originX: x,
-            originY: y,
-            x: x,
-            y: y,
-            defR,
-            defG,
-            defB,
-            r: defR,
-            g: defG,
-            b: defB,
-            normY,
-            baseAlpha,
-            alpha: baseAlpha,
-            radius: baseRadius,
-            targetX: x,
-            targetY: y,
-            targetAlpha: baseAlpha
-          });
-        }
-      }
-    }
-
-    this.particles = newParticles;
-  }
-
-  update() {
-    const pointer = this.pointer;
-    const radius = this.influenceRadius;
-    const maxPush = this.maxPush;
-    const spring = this.springFactor;
-    const particles = this.particles;
-
-    const colorSpeed = 0.085;
-    this.themeWeight += (this.targetThemeWeight - this.themeWeight) * colorSpeed;
-    this.currentThemeR += (this.targetThemeR - this.currentThemeR) * colorSpeed;
-    this.currentThemeG += (this.targetThemeG - this.currentThemeG) * colorSpeed;
-    this.currentThemeB += (this.targetThemeB - this.currentThemeB) * colorSpeed;
-
-    const tw = this.themeWeight;
-    const isThemed = tw > 0.002;
-
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-
-      if (pointer.active) {
-        const dx = p.originX - pointer.x;
-        const dy = p.originY - pointer.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-
-        if (dist < radius) {
-          const ratio = dist / radius;
-          const fade = Math.pow(ratio, 1.6);
-          p.targetAlpha = p.baseAlpha * fade;
-
-          const force = (1 - ratio);
-          const push = force * maxPush;
-          const angle = Math.atan2(dy, dx);
-          p.targetX = p.originX + Math.cos(angle) * push;
-          p.targetY = p.originY + Math.sin(angle) * push;
-        } else {
-          p.targetAlpha = p.baseAlpha;
-          p.targetX = p.originX;
-          p.targetY = p.originY;
-        }
-      } else {
-        p.targetAlpha = p.baseAlpha;
-        p.targetX = p.originX;
-        p.targetY = p.originY;
-      }
-
-      p.x += (p.targetX - p.x) * spring;
-      p.y += (p.targetY - p.y) * spring;
-      p.alpha += (p.targetAlpha - p.alpha) * spring;
-
-      if (!isThemed) {
-        p.r = p.defR;
-        p.g = p.defG;
-        p.b = p.defB;
-      } else {
-        const highlight = (1 - p.normY) * 28 * tw;
-        const tr = Math.min(255, this.currentThemeR + highlight);
-        const tg = Math.min(255, this.currentThemeG + highlight);
-        const tb = Math.min(255, this.currentThemeB + highlight);
-
-        p.r = Math.round(p.defR * (1 - tw) + tr * tw);
-        p.g = Math.round(p.defG * (1 - tw) + tg * tw);
-        p.b = Math.round(p.defB * (1 - tw) + tb * tw);
-      }
-    }
-  }
-
-  draw() {
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.width, this.height);
-
-    const particles = this.particles;
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      if (p.alpha <= 0.01) continue;
-
-      const currentRadius = p.radius * (0.35 + 0.65 * (p.alpha / p.baseAlpha));
-
-      ctx.fillStyle = `rgba(${p.r}, ${p.g}, ${p.b}, ${p.alpha.toFixed(3)})`;
+  resize();
+  window.addEventListener('resize',resize);
+  const dust = Array.from({length:165},()=>({
+    x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*6.28
+  }));
+  return (time,age) => {
+    if (lastTime===time) return;
+    lastTime=time;
+    ctx.clearRect(0,0,width,height);
+    const scale=Math.min(width,height)/930;
+    for (let i=0;i<dust.length;i++) {
+      const p=dust[i];
+      const x=p.x*width+Math.sin(p.phase+time*.48)*12;
+      const y=(p.y*height+time*(2+9*p.size))%height;
+      const r=(.6+p.size*1.14)*Math.max(.67,scale);
+      ctx.fillStyle=i%4===1?'#fff':'#141414';
+      ctx.globalAlpha=.23+.19*Math.sin(p.phase+time);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, currentRadius, 0, Math.PI * 2);
+      ctx.arc(x,y,r,0,2*Math.PI);
       ctx.fill();
     }
-
-    ctx.restore();
-  }
-
-  animate() {
-    if (!this.isRunning) return;
-    if (this.canvas.offsetParent !== null) {
-      this.update();
-      this.draw();
-    }
-    this.animationFrameId = requestAnimationFrame(() => this.animate());
-  }
-
-  start() {
-    if (this.isRunning) return;
-    this.isRunning = true;
-    this.animate();
-  }
-
-  stop() {
-    this.isRunning = false;
-    if (this.animationFrameId) {
-      cancelAnimationFrame(this.animationFrameId);
-      this.animationFrameId = null;
-    }
-  }
-}
-
-let particleTextSystem = null;
-const snowInstances = {
-  main: null,
-  redirect: null,
-  success: null
-};
-
-function startAllSnow() {
-  if (snowInstances.main) {
-    snowInstances.main.start();
-  }
-}
-
-function switchSnowEffect(activeKey) {
-  Object.keys(snowInstances).forEach(key => {
-    if (snowInstances[key]) {
-      if (key === activeKey) {
-        snowInstances[key].start();
-      } else {
-        snowInstances[key].stop();
-      }
-    }
-  });
-}
-
-
-function startRedirectFlow(url, name, svgIcon) {
-  stopAvatarRotation();
-  switchSnowEffect("redirect");
-  if (birthdaySynth) {
-    birthdaySynth.stop();
-  }
-
-  bioCard.classList.remove("card-enter");
-  bioCard.classList.add("card-exit");
-
-
-
-  setTimeout(() => {
-    redirectIconContainer.innerHTML = "";
-    redirectIconContainer.appendChild(svgIcon);
-    redirectText.textContent = `Перенаправляем в ${name}`;
-    progressFill.style.width = "0%";
-    progressPercentage.textContent = "0%";
-    
-    bioCard.style.display = "none";
-
-    redirectModal.classList.remove("hidden");
-    requestAnimationFrame(() => animateProgress(url));
-  }, 500);
-}
-
-function animateProgress(url) {
-  let startTime = null;
-  const duration = 2000; 
-
-  function step(timestamp) {
-    if (!startTime) startTime = timestamp;
-    const progress = timestamp - startTime;
-    const t = 1 - Math.pow(1 - Math.min(progress / duration, 1), 3);
-    
-    progressFill.style.width = `${t * 100}%`;
-    progressPercentage.textContent = `${Math.floor(t * 100)}%`;
-
-    if (progress < duration) {
-      requestAnimationFrame(step);
-    } else {
-      setTimeout(() => {
-        window.open(url, "_blank");
-        resetToMainCard();
-      }, 200);
-    }
-  }
-  requestAnimationFrame(step);
-}
-
-function hideActiveModal() {
-  const activeModal = document.querySelector(".modal:not(.hidden)");
-  if (!activeModal) return;
-  
-  activeModal.classList.add("hidden");
-  activeModal.classList.remove("visible");
-  activeModalId = null;
-  const bioCard = document.querySelector(".bio-card");
-  bioCard.classList.remove("card-exit");
-  bioCard.classList.add("card-enter");
-  if (glowTimeout) {
-    clearTimeout(glowTimeout);
-    glowTimeout = null;
-  }
-  document.body.removeAttribute("data-active-glow");
-  document.body.removeAttribute("data-glow");
-  document.body.classList.remove("glow-active");
-}
-
-function resetToMainCard() {
-  if (particleTextSystem) {
-    particleTextSystem.setTheme(null);
-  }
-  redirectModal.classList.add("hidden");
-  redirectModal.classList.remove("card-enter");
-  successModal.classList.add("hidden");
-  successModal.classList.remove("card-enter");
-  
-  bioCard.style.display = "flex";
-  bioCard.classList.remove("card-exit");
-  bioCard.classList.add("card-enter");
-
-  if (glowTimeout) {
-    clearTimeout(glowTimeout);
-    glowTimeout = null;
-  }
-  document.body.removeAttribute("data-active-glow");
-  document.body.removeAttribute("data-glow");
-  document.body.classList.remove("glow-active");
-
-  startAvatarRotation();
-  switchSnowEffect("main");
-  if (isBirthday && birthdaySynth) {
-    birthdaySynth.start();
-  }
-
-
-}
-
-
-function copyDeltaForceIdWithAnimation() {
-  navigator.clipboard.writeText(DELTA_FORCE_ID).catch(err => {
-    console.error("Clipboard copy failed:", err);
-  });
-  stopAvatarRotation();
-  switchSnowEffect("success");
-  if (birthdaySynth) {
-    birthdaySynth.stop();
-  }
-
-  bioCard.classList.remove("card-enter");
-  bioCard.classList.add("card-exit");
-
-  setTimeout(() => {
-    bioCard.style.display = "none";
-
-    successModal.classList.remove("hidden");
-    successModal.classList.add("card-enter");
-
-    setTimeout(() => {
-      successModal.classList.remove("card-enter");
-      successModal.classList.add("card-exit");
-      setTimeout(() => {
-        successModal.classList.remove("card-exit");
-        resetToMainCard();
-      }, 500);
-    }, 1800);
-  }, 500);
-}
-
-function setupDynamicGlowHovers() {
-  const bioCardEl = document.querySelector(".bio-card");
-  const allSocialLinks = document.querySelectorAll(".social-link");
-  const avatarContainer = document.querySelector(".avatar-container");
-  const cakeContainer = document.getElementById("birthday-cake-container");
-
-  const activateGlow = (type) => {
-    if (glowTimeout) {
-      clearTimeout(glowTimeout);
-      glowTimeout = null;
-    }
-    if (type) {
-      document.body.setAttribute("data-glow", type);
-    } else {
-      document.body.removeAttribute("data-glow");
-    }
-    document.body.classList.add("glow-active");
-    if (bioCardEl) bioCardEl.classList.add("touch-active");
-    if (particleTextSystem) {
-      particleTextSystem.setTheme(type);
+    if (age<0 || age>4 || reduce.matches) return;
+    for (let i=0;i<96;i++) {
+      const p=dust[i];
+      const t=age*.86-p.phase*.04;
+      if(t<=0) continue;
+      const x=width*.5+(i%2?1:-1)*(.16+.51*p.x)*(1-Math.exp(-3*t))*width;
+      const y=height*(.4-(.64*p.y-.12)*(1-Math.exp(-2*t))+.062*t*t);
+      const r=(.9+p.size*4)*scale;
+      ctx.globalAlpha=clamp(1-t/3)*.95;
+      ctx.fillStyle=i%6?'white':'#666';
+      ctx.beginPath();
+      ctx.ellipse(x,y,r*1.8,r*(.3+.23*Math.cos(time*5+p.x)),t*2+p.phase,0,Math.PI*2);
+      ctx.fill();
     }
   };
-
-  const deactivateGlow = (delay = 200) => {
-    if (particleTextSystem) {
-      particleTextSystem.setTheme(null);
-    }
-    if (glowTimeout) clearTimeout(glowTimeout);
-    glowTimeout = setTimeout(() => {
-      document.body.classList.remove("glow-active");
-      if (bioCardEl) bioCardEl.classList.remove("touch-active");
-      glowTimeout = setTimeout(() => {
-        document.body.removeAttribute("data-glow");
-        glowTimeout = null;
-      }, 350);
-    }, delay);
-  };
-
-  if (bioCardEl) {
-    bioCardEl.addEventListener("mouseenter", () => {
-      if (!document.body.getAttribute("data-glow")) {
-        activateGlow("");
-      }
-    });
-    bioCardEl.addEventListener("mouseleave", () => {
-      deactivateGlow(50);
-    });
-
-    bioCardEl.addEventListener("touchstart", (e) => {
-      const link = e.target.closest(".social-link, .avatar-container, #birthday-cake-container");
-      if (!link) {
-        activateGlow("");
-      }
-    }, { passive: true });
-
-    bioCardEl.addEventListener("touchend", () => {
-      deactivateGlow(500);
-    }, { passive: true });
-  }
-
-  if (avatarContainer) {
-    avatarContainer.addEventListener("mouseenter", () => activateGlow("avatar"));
-    avatarContainer.addEventListener("mouseleave", () => deactivateGlow(50));
-    avatarContainer.addEventListener("touchstart", () => activateGlow("avatar"), { passive: true });
-  }
-
-  if (cakeContainer) {
-    cakeContainer.addEventListener("mouseenter", () => activateGlow("birthday"));
-    cakeContainer.addEventListener("mouseleave", () => deactivateGlow(50));
-    cakeContainer.addEventListener("touchstart", () => activateGlow("birthday"), { passive: true });
-  }
-
-  allSocialLinks.forEach(link => {
-    let glowType = "";
-    if (link.classList.contains("delta-force")) {
-      glowType = "delta";
-    } else if (link.href && (link.href.includes("t.me") || link.href.includes("telegram") || link.href.includes("s0tkka"))) {
-      glowType = "telegram";
-    } else if (link.href && link.href.includes("tiktok")) {
-      glowType = "tiktok";
-    } else if (link.href && link.href.includes("roblox")) {
-      glowType = "roblox";
-    }
-
-    if (glowType) {
-      link.addEventListener("mouseenter", (e) => {
-        e.stopPropagation();
-        activateGlow(glowType);
-      });
-      link.addEventListener("mouseleave", () => deactivateGlow(50));
-      link.addEventListener("touchstart", (e) => {
-        e.stopPropagation();
-        activateGlow(glowType);
-      }, { passive: true });
-      link.addEventListener("click", () => {
-        if (glowTimeout) {
-          clearTimeout(glowTimeout);
-          glowTimeout = null;
-        }
-        document.body.setAttribute("data-active-glow", glowType);
-        document.body.classList.add("glow-active");
-      });
-    }
-  });
 }
-document.addEventListener("DOMContentLoaded", () => {
-  initBirthdayState();
-  preloadImages();
-  setupVideoLoop();
-  setupDynamicGlowHovers();
-  const canvasIds = {
-    main: "snow-canvas",
-    redirect: "snow-canvas-redirect",
-    success: "snow-canvas-success"
-  };
 
-  Object.entries(canvasIds).forEach(([key, id]) => {
-    const canvas = document.getElementById(id);
-    if (canvas) {
-      snowInstances[key] = new SnowEffect(canvas);
-    }
-  });
+const wings = $('.wings');
+let previousSpread,previousTime;
+function reveal(position,time) {
+  const age=position-drop;
+  const opening=clamp((age+.015)/.74);
+  const spread=(1-Math.pow(1-opening,3))*smooth(clamp((14.65-position)/1.2));
+  if (previousSpread===spread && (!spread||time===previousTime)) return;
+  previousTime=time;
+  previousSpread=spread;
+  const amount=reduce.matches ? 1 : spread;
+  const lift=(portraitMode.matches?-30:5.5)+29*(1-amount)
+    -(reduce.matches ? 0 : 3.5*Math.sin(opening*Math.PI)+1.3*Math.sin(time*1.72));
+  stage.classList.toggle('unfold',!wings.hidden&&(reduce.matches||spread>0));
+  wings.style.setProperty('--spread',reduce.matches ? 1 : clamp(spread*1.8));
+  wings.style.setProperty('--fold',(-62*(1-amount))+'deg');
+  wings.style.setProperty('--lift',lift+'deg');
+  wings.style.setProperty('--light',1+.27*(1-amount));
+}
 
-  const particleCanvas = document.getElementById("particle-text-canvas");
-  if (particleCanvas) {
-    particleTextSystem = new ParticleTextSystem(particleCanvas);
+const phrase = $('#phrase');
+const line = phrase.querySelector('span');
+const phrases = [line.textContent,'«I want wings»','«Сотка на связи»'];
+let phraseIndex=0;
+let phraseStart=-1;
+let clock=0;
+function nextPhrase() {
+  phraseIndex=(phraseIndex+1)%phrases.length;
+  phraseStart=clock;
+}
+function typeLine() {
+  const age=clock-phraseStart;
+  if (age>6.8 && playing && !reduce.matches) nextPhrase();
+  const full = phrases[phraseIndex];
+  const count = reduce.matches || !playing ? full.length : Math.max(0,Math.floor((clock-phraseStart)*22));
+  if (line.textContent!==full.slice(0,count)) line.textContent=full.slice(0,count);
+  phrase.classList.toggle('typing',count<full.length);
+}
+phrase.addEventListener('click',()=>{nextPhrase();typeLine()});
+
+let noticeTimer;
+const notice=$('.notice');
+function notify(message, manual=false) {
+  clearTimeout(noticeTimer);
+  notice.hidden=true;
+  notice.classList.toggle('manual',manual);
+  notice.querySelector('span').textContent=message;
+  const input=notice.querySelector('input');
+  input.hidden=!manual;
+  void notice.offsetWidth;
+  notice.hidden=false;
+  if (manual) {
+    input.value=$('#delta').dataset.id;
+    input.focus();
+    input.select();
+  } else noticeTimer=setTimeout(()=>{notice.hidden=true},1700);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape') notice.hidden=true});
+document.addEventListener('pointerdown',e=>{if(!notice.contains(e.target)) notice.hidden=true});
+$('#delta').addEventListener('click',async e=>{
+  const id=e.currentTarget.dataset.id;
+  try {
+    await navigator.clipboard.writeText(id);
+    notify('ID Delta Force скопирован');
+  } catch {
+    notify('Скопируй ID Delta Force вручную',true);
   }
-
-  document.addEventListener("touchstart", (e) => {
-    if (e.touches.length > 1) {
-      e.preventDefault();
-    }
-  }, { passive: false });
 });
-socialLinks.forEach(link => {
-  link.addEventListener("click", e => {
+for (const link of links.filter(el=>el.href)) {
+  link.addEventListener('click',()=>notify('Перенаправляем в '+link.querySelector('span').textContent));
+}
+
+function birthday() {
+  const date=new Date();
+  if (date.getMonth()!==5||date.getDate()!==26) return null;
+  const age=date.getFullYear()-2011;
+  const ending={one:'год',few:'года',many:'лет'}[new Intl.PluralRules('ru').select(age)];
+  $('#age').textContent='Сегодня мне исполнилось '+age+' '+ending+'!';
+  const cake=$('#birthday');
+  cake.hidden=false;
+  cake.addEventListener('click',()=>cake.setAttribute('aria-expanded',String(cake.getAttribute('aria-expanded')!=='true')));
+  const song=new Audio();
+  song.preload='none';
+  song.loop=true;
+  song.volume=.35;
+  song.src='happy.mp3';
+  return song;
+}
+
+const song=birthday();
+const sound=$('#sound');
+const play=$('#play');
+let playing=!reduce.matches;
+let audible=false;
+let freeTime=0;
+let mediaFailed=false;
+
+function control(button,active,label) {
+  button.setAttribute('aria-pressed',String(active));
+  button.setAttribute('aria-label',label);
+  button.title=label;
+}
+function syncControls() {
+  control(sound,audible,audible?'Выключить звук':'Включить звук');
+  control(play,playing,playing?'Пауза':'Продолжить');
+  document.body.style.setProperty('--motion',playing?'running':'paused');
+}
+function runMedia() {
+  syncControls();
+  edit.muted=!audible||!!song;
+  if (!playing || document.hidden) {
+    edit.pause();
+    song?.pause();
+    return;
+  }
+  if (!mediaFailed) edit.play().catch(error=>{
+    if (error.name==='AbortError') return;
+    if (error.name==='NotAllowedError') {
+      playing=false;
+      audible=false;
+      runMedia();
+    } else {
+      mediaFailed=true;
+      edit.hidden=true;
+      if (!song) sound.hidden=true;
+      console.error('Видео недоступно',error);
+    }
+  });
+  if (song && audible) song.play().catch(error=>{
+    if (error.name==='AbortError') return;
+    audible=false;
+    syncControls();
+    notify('Не удалось включить звук');
+  });
+  else song?.pause();
+}
+sound.addEventListener('click',()=>{
+  audible=!audible;
+  if(audible) playing=true;
+  runMedia();
+});
+play.addEventListener('click',()=>{playing=!playing;runMedia()});
+$('#replay').addEventListener('click',()=>{
+  clock=freeTime=phraseIndex=phraseStart=0;
+  edit.currentTime=0;
+  if (song) song.currentTime=0;
+  playing=true;
+  runMedia();
+});
+document.addEventListener('visibilitychange',runMedia);
+reduce.addEventListener('change',()=>{
+  if (reduce.matches) playing=false;
+  previousSpread=undefined;
+  runMedia();
+});
+document.addEventListener('keydown',e=>{
+  if (e.target!==document.body || e.repeat) return;
+  if (e.code==='Space'||e.key==='Enter') {
     e.preventDefault();
-    const url = link.href;
-    const hostname = new URL(url).hostname.replace("www.", "");
-    let serviceName = "Social";
-
-    if (hostname.includes("t.me") || hostname.includes("telegram")) {
-      serviceName = "Telegram";
-    } else if (hostname.includes("tiktok")) {
-      serviceName = "TikTok";
-    } else if (hostname.includes("roblox")) {
-      serviceName = "Roblox";
-    }
-
-    const svgIcon = link.querySelector("svg").cloneNode(true);
-    startRedirectFlow(url, serviceName, svgIcon);
-  });
-});
-
-deltaForceBtn.addEventListener("click", e => {
-  e.preventDefault();
-  copyDeltaForceIdWithAnimation();
-});
-
-
-
-entryScreen.addEventListener("click", handleEntryClick);
-entryScreen.addEventListener("touchstart", handleEntryClick, { passive: true });
-document.addEventListener("visibilitychange", () => {
-  const activeVid = videoElements[currentVideoIndex];
-  if (document.hidden) {
-    if (activeVid) activeVid.pause();
-    stopAvatarRotation();
-    if (birthdaySynth) {
-      birthdaySynth.stop();
-    }
-    if (particleTextSystem) {
-      particleTextSystem.stop();
-    }
-  } else {
-    if (particleTextSystem) {
-      particleTextSystem.start();
-    }
-    if (entryScreen.classList.contains("hidden")) {
-      const isModalActive = !redirectModal.classList.contains("hidden") || !successModal.classList.contains("hidden");
-      if (!isModalActive) {
-        if (isBirthday) {
-          if (activeVid) {
-            activeVid.muted = true;
-            activeVid.volume = 0;
-            activeVid.play().catch(err => console.warn(err));
-          }
-          if (birthdaySynth) {
-            birthdaySynth.start();
-          }
-        } else {
-          playVideo();
-        }
-      }
-      startAvatarRotation();
-    }
+    if(!audible) sound.click();
+    else play.click();
   }
 });
+$('.controls').hidden=false;
+runMedia();
 
-document.addEventListener("keydown", e => {
-  if ((e.key === "Enter" || e.key === " ") && !entryScreen.classList.contains("hidden")) {
-    handleEntryClick();
+let aimX=0,aimY=0,dx=0,dy=0;
+window.addEventListener('pointermove',e=>{
+  if (e.pointerType!=='mouse'||reduce.matches) return;
+  aimX=(e.clientX/innerWidth-.5)*11;
+  aimY=(e.clientY/innerHeight-.5)*8;
+},{passive:true});
+document.addEventListener('mouseleave',()=>{aimX=aimY=0});
+const planet=$('.planet');
+const drawDots=dotName();
+const drawDust=atmosphere();
+const models=$('#models');
+let drawModels;
+function loadModels() {
+  try {
+    drawModels=metalLinks(models,links);
+  } catch(error) {
+    console.error('Ошибка WebGL, остаются векторные иконки',error);
+    models.parentNode.classList.remove('live');
   }
-});
+}
+models.addEventListener('webglcontextrestored',loadModels);
+loadModels();
+let previous=performance.now();
+let rendered=-1;
+portraitMode.addEventListener('change',()=>{previousSpread=undefined});
+function tick(now) {
+  const dt=Math.min(.05,(now-previous)*.001);
+  previous=now;
+  if (playing) {
+    clock+=dt;
+    freeTime=(freeTime+dt)%14.8;
+  }
+  const position=mediaFailed ? freeTime : edit.currentTime;
+  const time=reduce.matches?0:clock;
+  drawDots(time,dt);
+  if (now-rendered>=1000/60-.8 || rendered<0) {
+    const step=rendered<0?0:Math.min(.1,(now-rendered)*.001);
+    rendered=now;
+    typeLine();
+    reveal(position,time);
+    drawDust(time,position-drop);
+    drawModels?.(time,step);
+    if (playing && (Math.abs(aimX-dx)+Math.abs(aimY-dy)>.05)) {
+      dx+=(aimX-dx)*.12;
+      dy+=(aimY-dy)*.12;
+      planet.style.setProperty('--dx',dx+'px');
+      planet.style.setProperty('--dy',dy+'px');
+    }
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);

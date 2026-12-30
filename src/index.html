@@ -1,156 +1,148 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="сотка - Personal Bio Card">
-  <title>сотка | Bio</title>
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Orbitron:wght@400;500;600;700;800;900&family=Russo+One&family=Syncopate:wght@400;700&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
-  
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Сотка — био @s0tkka | Sotka Bio</title>
+  <meta name="description" content="Сотка (Sotka, @s0tkka) — личное био. Напиши мне в Telegram, загляни в TikTok и Roblox или скопируй мой ID в Delta Force.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://supeston.github.io/sotka/">
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <link rel="icon" type="image/svg+xml" href="100.svg">
+  <link rel="preload" href="avatars/sotka.jpg" as="image" fetchpriority="high">
   <link rel="preload" href="fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <meta property="og:type" content="profile">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Сотка — био @s0tkka | Sotka Bio">
+  <meta property="og:description" content="Telegram, TikTok, Roblox и мой ID в Delta Force.">
+  <meta property="profile:username" content="s0tkka">
+  <meta property="og:url" content="https://supeston.github.io/sotka/">
+  <meta property="og:image" content="https://supeston.github.io/sotka/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Сотка — @s0tkka на фоне серебристых крыльев">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Сотка — био @s0tkka | Sotka Bio">
+  <meta name="twitter:description" content="Telegram, TikTok, Roblox и мой ID в Delta Force.">
+  <meta name="twitter:image" content="https://supeston.github.io/sotka/preview.jpg">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfilePage",
+      "name": "Сотка — био @s0tkka | Sotka Bio",
+      "url": "https://supeston.github.io/sotka/",
+      "inLanguage": "ru",
+      "mainEntity": {
+        "@type": "Person",
+        "name": "Сотка",
+        "alternateName": ["Sotka", "@s0tkka"],
+        "url": "https://supeston.github.io/sotka/",
+        "image": "https://supeston.github.io/sotka/avatars/sotka.jpg",
+        "sameAs": [
+          "https://t.me/s0tkka",
+          "https://www.tiktok.com/@real_pegas",
+          "https://www.roblox.com/users/4452231393/profile"
+        ]
+      }
+    }
+  </script>
+  <script defer src="script.js"></script>
 </head>
 <body>
-  
-  <div class="entry-screen" id="entry-screen">
-    <div class="entry-content">
-      <div class="entry-text">Нажми чтобы продолжить</div>
-      <div class="entry-text-en">Click to continue</div>
-      <div class="entry-pulse"></div>
-    </div>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <filter id="silver" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="1.06 .38 .82 0 -.012  1.06 .38 .82 0 -.012  1.06 .38 .82 0 -.012  0 0 0 1 0"/>
+      </filter>
+      <clipPath id="portrait-edge" clipPathUnits="objectBoundingBox">
+        <path transform="scale(.00135869565)" d="M73 0 Q105 46 177 91 L120 99 151 100 Q98 145 10 115 Q50 144 118 154 L41 156 93 167 45 176 92 216 Q41 253 0 256 L90 257 29 321 130 254 150 265 56 361 183 288 159 334 191 311 177 374 200 330 197 407 213 389 228 439 Q122 468 86 501 Q165 679 371 685 Q572 678 661 471 L551 411 579 339 563 345 581 271 721 189 587 220 611 210 568 204 629 207 564 177 Q632 171 681 148 Q628 155 512 69 L567 82 507 52 542 48 499 24 483 0 473 15 451 3 444 27 421 13 429 33 Q397 3 348 1 L384 30 310 6 340 31 253 0 293 37 193 14 244 45 Q131 27 73 0Z"/>
+      </clipPath>
+      <path id="spark" d="M20 0C21.6 22 24 26 40 28C24 30 21.5 34 20 56C18 34 16 30 0 28C16 26 18 22 20 0Z"/>
+      <path id="arrow" d="M4 16 16 4M4 4h12v12"/>
+      <linearGradient id="chrome" x2=".3" y2="1">
+        <stop stop-color="#171717"/><stop offset=".26" stop-color="#fafafa"/><stop offset=".48" stop-color="#999"/><stop offset=".53" stop-color="#151515"/><stop offset=".8" stop-color="#888"/><stop offset="1" stop-color="#222"/>
+      </linearGradient>
+    </defs>
+  </svg>
+  <div class="backdrop" aria-hidden="true">
+    <video id="edit" playsinline loop muted preload="none" src="edit.mp4"></video>
   </div>
-
-  
-  <div class="video-background">
-    <video id="bg-video-0" class="bg-video active" playsinline webkit-playsinline x5-playsinline preload="auto" muted loop>
-      <source src="video_2026-09-04_22-12-34.mp4" type="video/mp4">
-    </video>
-    
-    <div class="liquid-bg-container">
-      <div class="liquid-blob blob-blue"></div>
-      <div class="liquid-blob blob-red"></div>
-      <div class="liquid-blob blob-yellow"></div>
-      <div class="liquid-blob blob-green"></div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <header>
+    <a class="signature" href="https://t.me/s0tkka" target="_blank" rel="noopener noreferrer" aria-label="Сотка в Telegram — @s0tkka">
+      <img src="100.svg" alt="100" width="72" height="32">@s0tkka
+    </a>
+    <div class="controls" role="group" aria-label="Управление фоном" hidden>
+      <button id="sound" aria-label="Включить звук" title="Включить звук" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/>
+          <path class="off" d="m16.5 10 5 5m0-5-5 5"/><path class="on" d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+        </svg>
+      </button>
+      <button id="replay" aria-label="Начать сначала" title="Начать сначала">
+        <svg viewBox="0 0 24 24"><path d="M3.5 4v6H10M4 10a8 8 0 1 1 1.2 7"/></svg>
+      </button>
+      <button id="play" aria-label="Пауза" title="Пауза" aria-pressed="true">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" class="on" d="M6 5h4v14H6zm8 0h4v14h-4z"/><path class="off" fill="currentColor" stroke="none" d="M6 4v16l14-8z"/></svg>
+      </button>
     </div>
-    
-    <div class="video-overlay"></div>
-  </div>
-
-
-
-  
-  <main class="main-container" id="main-content">
-    <div class="bio-card">
-      <div class="card-glow"><div class="card-glow-inner"></div></div>
-      <div class="card-border"></div>
-      <div class="card-bg"></div>
-      <div class="card-content">
-        <div class="avatar-container">
-          <img alt="сотка avatar" src="avatars/current_avatar.jpg" class="avatar" id="avatar">
+  </header>
+  <main>
+    <div class="stage">
+      <div class="art">
+        <div class="wings" aria-hidden="true">
+          <div class="wing left"><img src="wing.webp" width="1536" height="1024" alt=""></div>
+          <div class="wing right"><img src="wing.webp" width="1536" height="1024" alt=""></div>
         </div>
-        <h1 class="nickname" aria-label="СОТКА">
-          <canvas class="particle-text-canvas" id="particle-text-canvas"></canvas>
-          <span class="visually-hidden">СОТКА</span>
-        </h1>
-        <p class="quote">« Дельта это форс »</p>
-        
-        
-        <canvas class="snow-canvas" id="snow-canvas"></canvas>
-        
-        
-        <div class="birthday-cake-container" id="birthday-cake-container">
-          <div class="cake-glow-effect"></div>
-          <img src="avatars/cake.png" alt="🎂" class="cake-emoji-img" id="cake-emoji">
-          <div class="cake-message" id="cake-tooltip">
-            <span class="tooltip-title">Мой День Рождения!</span>
-            <span class="tooltip-text" id="cake-tooltip-text">В этом году мне исполнилось 15 лет!</span>
+        <div class="planet">
+          <div class="disc"></div>
+          <div class="orbit far"></div>
+          <div class="portrait">
+            <img id="avatar" src="avatars/sotka.jpg" fetchpriority="high" loading="eager" width="736" height="736" alt="Аватар Сотки" draggable="false">
           </div>
-        </div>
-
-        
-        <div class="social-links-capsule">
-          <div class="capsule-bg"></div>
-          <div class="social-links">
-            <a class="social-link" href="https://t.me/s0tkka" rel="noopener noreferrer" target="_blank" title="Telegram">
-              <svg fill="currentColor" viewBox="0 0 24 24">
-                <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701-.331 4.955c.488 0 .702-.223.974-.488l2.339-2.275 4.863 3.593c.897.495 1.542.239 1.765-.83l3.19-15.03c.328-1.312-.497-1.907-1.353-1.517z"/>
-              </svg>
-            </a>
-            
-            <a class="social-link" href="https://www.tiktok.com/@real_pegas?_r=1&_t=ZS-92qXsaREY7Q" rel="noopener noreferrer" target="_blank" title="TikTok">
-              <svg fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
-              </svg>
-            </a>
-            
-            <a class="social-link" href="https://www.roblox.com/users/4452231393/profile" rel="noopener noreferrer" target="_blank" title="Roblox">
-              <svg fill="currentColor" viewBox="0 0 24 24">
-                <path d="M5.164 0L.16 18.928 18.836 24l5.004-18.928L5.164 0zm9.086 14.066l-4.222-1.12 1.12-4.222 4.222 1.12-1.12 4.222z"/>
-              </svg>
-            </a>
-            
-            <button class="social-link delta-force" id="delta-force-btn" title="Скопировать ID Delta Force">
-              <svg fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2L1 20h5l6-10 6 10h5L12 2z"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-        
-        <div class="copy-notification" id="copy-notification">
-          <svg fill="currentColor" viewBox="0 0 24 24" height="16" width="16">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+          <div class="orbit near"><span></span></div>
+          <svg class="glints" viewBox="0 0 400 400" aria-hidden="true">
+            <use href="#spark" x="20" y="26"/>
+            <use href="#spark" transform="translate(66 68) scale(.36)"/>
+            <use href="#spark" transform="translate(332 247) scale(1.68)"/>
           </svg>
-          <span>ID скопирован! Это ID в Delta Force</span>
         </div>
+        <button id="birthday" hidden aria-expanded="false" aria-label="Мой день рождения">
+          <img loading="lazy" src="avatars/cake.png" alt="" width="44" height="44">
+          <span>Мой День Рождения!<br><span id="age"></span></span>
+        </button>
       </div>
-    </div>
-
-    
-    <div class="hidden modal modal-card" id="redirect-modal">
-      <div class="card-glow"><div class="card-glow-inner"></div></div>
-      <div class="card-border"></div>
-      <div class="card-bg"></div>
-      <div class="card-content">
-        <canvas class="snow-canvas" id="snow-canvas-redirect"></canvas>
-        <div class="modal-content">
-          <div class="redirect-icon-container" id="redirect-icon-container"></div>
-          <h2 class="redirect-text" id="redirect-text">Перенаправляем...</h2>
-          <div class="progress-container">
-            <div class="progress-bar">
-              <div class="progress-fill" id="progress-fill"></div>
-            </div>
-            <div class="progress-percentage" id="progress-percentage">0%</div>
-          </div>
-        </div>
+      <h1 tabindex="0" aria-description="Удерживай палец или пробел, чтобы рассыпать пиксели">
+        <span class="name">СОТКА</span><span class="visually-hidden"> — био @s0tkka · Sotka Bio</span>
+        <canvas id="nickname" aria-hidden="true"></canvas>
+      </h1>
+      <div class="bio">
+        <button id="phrase" aria-label="Следующая фраза" title="Следующая фраза"><span>«Дельта это форс»</span></button>
       </div>
+      <nav aria-label="Мои профили">
+        <canvas id="models" aria-hidden="true"></canvas>
+        <a class="link" href="https://t.me/s0tkka" target="_blank" rel="noopener noreferrer">
+          <svg class="model" aria-hidden="true" viewBox="0 0 100 100"><path d="M6 48L94 8 77 92 46 68 34 80 33 60 82 19 24 56Z"/></svg>
+          <span>Telegram<svg viewBox="0 0 20 20"><use href="#arrow"/></svg></span><small>@s0tkka</small>
+        </a>
+        <a class="link" href="https://www.tiktok.com/@real_pegas?_r=1&amp;_t=ZS-92qXsaREY7Q" target="_blank" rel="noopener noreferrer">
+          <svg class="model" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 6H67Q69 26 90 28V45Q77 45 67 38V66A29 29 0 1 1 43 37V55A12 12 0 1 0 50 66Z"/></svg>
+          <span>TikTok<svg viewBox="0 0 20 20"><use href="#arrow"/></svg></span><small>@real_pegas</small>
+        </a>
+        <a class="link" href="https://www.roblox.com/users/4452231393/profile" target="_blank" rel="noopener noreferrer">
+          <svg class="model" aria-hidden="true" viewBox="0 0 100 100"><path transform="rotate(15 50 50)" fill-rule="evenodd" d="M13 13h74v74H13ZM40 40h20v20H40Z"/></svg>
+          <span>Roblox<svg viewBox="0 0 20 20"><use href="#arrow"/></svg></span><small>4452231393</small>
+        </a>
+        <button class="link" id="delta" aria-label="Скопировать ID Delta Force" data-id="27544840130911559978">
+          <svg class="model" aria-hidden="true" viewBox="35 0 390 355"><path d="M229 20V116L129 288H329L258 168 236 206H274L189 279 220 226H181L264.5 82 411 335H47Z"/></svg>
+          <span>Delta Force<svg viewBox="0 0 20 20"><path d="M7 6h10v12H7zM4 14H2V2h10v1"/></svg></span><small>Скопировать ID</small>
+        </button>
+      </nav>
     </div>
-
-    
-    <div class="hidden modal modal-card" id="success-modal">
-      <div class="card-glow"><div class="card-glow-inner"></div></div>
-      <div class="card-border"></div>
-      <div class="card-bg"></div>
-      <div class="card-content">
-        <canvas class="snow-canvas" id="snow-canvas-success"></canvas>
-        <div class="success-content">
-          <div class="success-icon">
-            <svg fill="currentColor" viewBox="0 0 24 24">
-              <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-            </svg>
-          </div>
-          <h2>ID Скопирован!</h2>
-          <p class="success-id">Delta Force ID</p>
-        </div>
-      </div>
-    </div>
-
   </main>
-
-  <script src="script.js"></script>
+  <div class="notice" role="status" hidden><span></span><input readonly hidden aria-label="ID Delta Force"></div>
+  <noscript>Delta Force ID — 27544840130911559978</noscript>
 </body>
 </html>
