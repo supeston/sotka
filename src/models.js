@@ -6,6 +6,25 @@ function polygon(points, shape = new Shape()) {
   return shape;
 }
 
+function telegram() {
+  const s = new Shape();
+  s.moveTo(5,45);
+  s.quadraticCurveTo(45,27,89,10);
+  s.bezierCurveTo(96,7,99,10,98,17);
+  s.quadraticCurveTo(95,42,87,84);
+  s.quadraticCurveTo(85,94,77,90);
+  s.lineTo(43,67);
+  s.quadraticCurveTo(37,63,42,58);
+  s.lineTo(76,28);
+  s.quadraticCurveTo(79,24,74,27);
+  s.lineTo(34,53);
+  s.quadraticCurveTo(29,57,22,55);
+  s.lineTo(6,50);
+  s.quadraticCurveTo(0,48,5,45);
+  s.closePath();
+  return s;
+}
+
 function note() {
   const s = new Shape();
   s.moveTo(49, 1);
@@ -34,14 +53,12 @@ function model(parts) {
   const packed = [];
   const indices = [];
   const seen = new Map();
-  for (const { shape, depth, bevel, scale, center, z = 0, slope = 0 } of parts) {
+  for (const { shape, depth, bevel, scale, center } of parts) {
     const geometry = new ExtrudeGeometry(shape, {
       curveSegments: 9, depth, bevelSegments: 3, bevelThickness: bevel, bevelSize: bevel
     });
     geometry.translate(-center[0], -center[1], -depth / 2);
     geometry.rotateX(Math.PI);
-    geometry.rotateY(slope);
-    geometry.translate(0, 0, z);
     geometry.scale(scale, scale, scale);
     const { position, normal } = geometry.attributes;
     for (let i = 0; i < position.count; i++) {
@@ -61,14 +78,8 @@ function model(parts) {
 }
 
 module.exports = function buildModels() {
-  const plane = {depth:10, bevel:.95, center:[53,50], scale:.0102};
   return Buffer.concat([
-    model([
-      {...plane, shape:polygon([[2,47],[100,4],[99,7],[28,56],[3,50]])},
-      {...plane, shape:polygon([[28,56],[99,6],[38,88],[35,85]]),z:-4},
-      {...plane, shape:polygon([[37,64],[65,62],[37,88]]),z:-2},
-      {...plane, shape:polygon([[37,64],[99,5],[102,6],[83,94],[80,96]]),slope:-.08,z:5}
-    ]),
+    model([{shape:telegram(),depth:12,bevel:1.05,scale:.01125,center:[53,50]}]),
     model([{shape:note(),depth:14,bevel:1.25,scale:.0101,center:[47,50]}]),
     model([{shape:square(),depth:16,bevel:1.25,scale:.01015,center:[45,45]}]),
     model([{

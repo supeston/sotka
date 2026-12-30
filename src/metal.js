@@ -70,7 +70,7 @@ function metalLinks(canvas, links) {
     gl.bufferData(type, words.subarray(start, end), gl.STATIC_DRAW);
     return id;
   }
-  const offsets = [[.23,-.26,.08],[.14,-.35,.087],[.16,-.37,-.268],[.2,-.32,-.025]];
+  const offsets = [[.115,-.245,.015],[.14,-.35,.087],[.16,-.37,-.268],[.2,-.32,-.025]];
   let offset = 0;
   const models = links.map((link,i) => {
     const length = words[offset++];
@@ -112,11 +112,14 @@ function metalLinks(canvas, links) {
     canvas.parentNode.classList.remove('live');
     observer.disconnect();
   }, {once:true});
-  return (time,dt) => {
-    if (!width || !height || gl.isContextLost() || (!dirty && (!playing || reduce.matches))) return;
-    dirty = false;
+  return (time,dt,elapsed) => {
+    if (elapsed<0 || !width || !height || gl.isContextLost() || (!dirty && (!playing || reduce.matches))) return;
+    dirty = elapsed<1.65;
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     models.forEach((item,i)=>{
+      const arrive = clamp((elapsed-.74-i*.09)/.62);
+      if (!arrive) return;
+      const lift = 1-(1-arrive)**3;
       const [a,b,c] = offsets[i];
       item.hover += (Number(item.active)-item.hover)*(1-Math.exp(-dt*10));
       item.turn = Math.min(0,item.turn+dt*4.7);
@@ -124,10 +127,10 @@ function metalLinks(canvas, links) {
       const hover = reduce.matches ? 0 : item.hover;
       const phase = time*1.3+i*1.27;
       const k = reduce.matches ? 0 : 1;
-      const rotation = k*(item.turn-Math.sin(item.turn)*.62);
+      const rotation = k*(item.turn-Math.sin(item.turn)*.62)-(1-lift)*1.76;
       gl.uniform3f(angles,a+.12*Math.sin(phase)*k,b+.18*Math.cos(.84*phase)*k+rotation,c+.046*Math.sin(phase*.9)*k);
-      const diameter = iconSize*2*(1+hover*.1);
-      gl.uniform2f(origin, i*.5-.75, .05*Math.sin(phase*1.22)*k+hover*.12);
+      const diameter = iconSize*2*(1+hover*.1)*lift;
+      gl.uniform2f(origin, i*.5-.75, .05*Math.sin(phase*1.22)*k+hover*.12-(1-lift)*.75+.125*Math.sin(Math.PI*arrive));
       gl.uniform2f(size,diameter/width,diameter/height);
       gl.bindBuffer(gl.ARRAY_BUFFER,item.vertices);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,item.indices);

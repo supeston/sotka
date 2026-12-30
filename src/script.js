@@ -7,6 +7,22 @@ const portraitMode = matchMedia('(max-aspect-ratio:1/1)');
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = t => t*t*(3-2*t);
 const drop = 6.19;
+const root = document.documentElement;
+let entrance = root.classList.contains('prelude') ? Infinity : -Infinity;
+
+function startEntrance() {
+  if (!root.classList.contains('prelude')) return;
+  const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
+  const assets = Promise.allSettled([$('#avatar').decode(),document.fonts.ready]);
+  const painted = new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const mark = painted.then(()=>wait(360));
+  Promise.all([mark,wait(880),Promise.race([assets,wait(1700)])]).then(()=>requestAnimationFrame(()=>{
+    if (!root.classList.contains('prelude') || reduce.matches) return;
+    entrance = performance.now();
+    root.classList.add('unveiling');
+    setTimeout(()=>root.classList.remove('prelude','unveiling'),1900);
+  }));
+}
 
 for (const image of document.querySelectorAll('#avatar, .wing img')) {
   function retry() {
@@ -102,8 +118,10 @@ function dotName() {
   heading.addEventListener('keyup',stop);
   window.addEventListener('blur',stop);
   document.addEventListener('visibilitychange',stop);
-  return (time,dt) => {
-    if (!dirty && !pointer) return;
+  let assembled = false;
+  return (time,dt,elapsed) => {
+    if (elapsed<0 || (assembled && !dirty && !pointer)) return;
+    assembled = elapsed>=1.32;
     dirty = false;
     ctx.clearRect(0,0,width,height);
     const gradient = ctx.createLinearGradient(0,height/2-5.5*sy,0,height/2+5.5*sy);
@@ -132,8 +150,16 @@ function dotName() {
       p.dy+=p.vy*step;
       if (!settled && Math.abs(p.dx)+Math.abs(p.dy)+Math.abs(p.vx)+Math.abs(p.vy)>.005) dirty = true;
       else if (!pointer) p.dx=p.dy=p.vx=p.vy=0;
-      const radius=pixel*(.443-.046*Math.pow(p.y/11,3))*(1-.36*effect);
-      const x=width/2+(p.x-columns*.5+p.dx)*sx, y=height/2+(p.y-5.5+p.dy)*sy;
+      let radius=pixel*(.443-.046*Math.pow(p.y/11,3))*(1-.36*effect);
+      let x=width/2+(p.x-columns*.5+p.dx)*sx, y=height/2+(p.y-5.5+p.dy)*sy;
+      if (!assembled) {
+        const progress = clamp((elapsed-.15-.31*Math.abs(p.x/columns-.5)*2-.19*p.seed)/.65);
+        if (!progress) continue;
+        const flight = (1-progress)**3;
+        x+=(width/2-x)*flight+Math.sin(Math.PI*progress)*sx*4*Math.sin(p.seed*13);
+        y+=(height*.05-y)*flight+Math.sin(Math.PI*progress)*sy*(p.seed*9-4);
+        radius*=smooth(clamp(progress*1.5));
+      }
       ctx.moveTo(x+radius,y);
       ctx.arc(x,y,radius,0,Math.PI*2);
     }
@@ -150,7 +176,7 @@ function atmosphere() {
     lastTime=-1;
     width = innerWidth;
     height = innerHeight;
-    const dpr = Math.min(devicePixelRatio,1.5);
+    const dpr = Math.min(devicePixelRatio,1.25);
     canvas.width = width*dpr;
     canvas.height = height*dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -161,7 +187,7 @@ function atmosphere() {
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*6.28
   }));
   return (time,age) => {
-    if (lastTime===time) return;
+    if (time>=lastTime && time-lastTime < (age>=0 && age<3 ? .016 : .04)) return;
     lastTime=time;
     ctx.clearRect(0,0,width,height);
     const scale=Math.min(width,height)/930;
@@ -212,25 +238,45 @@ function reveal(position,time) {
   wings.style.setProperty('--light',1+.27*(1-amount));
 }
 
-const phrase = $('#phrase');
-const line = phrase.querySelector('span');
-const phrases = [line.textContent,'«I want wings»','«Сотка на связи»'];
-let phraseIndex=0;
-let phraseStart=-1;
+const line = $('#phrase>span');
+const motto = line.textContent;
+const cues = [
+  {at:1.445,words:['In']},
+  {at:1.645,words:['In','that']},
+  {at:1.915,words:['In','that','case…']},
+  {at:4.435,words:['I']},
+  {at:4.82,words:['I','want']},
+  {at:5.6,words:['I','want','wings']}
+];
+let currentCue;
+let frameInterval=1/60;
 let clock=0;
-function nextPhrase() {
-  phraseIndex=(phraseIndex+1)%phrases.length;
-  phraseStart=clock;
+
+function syncPhrase(position) {
+  // Pick the nearest frame to each onset instead of always waiting for the next frame.
+  if (!edit.paused && !edit.seeking && edit.readyState>=3) {
+    position+=.5*frameInterval*edit.playbackRate;
+  }
+  const speaking=audible && !song && !edit.muted && !mediaFailed && position<drop;
+  const cue=speaking ? cues.findLast(c=>c.at<=position) : undefined;
+  if (cue===currentCue) return;
+  currentCue=cue;
+  if (!cue) {
+    line.className='restored';
+    line.lang='ru';
+    line.textContent=motto;
+    return;
+  }
+  line.className='spoken';
+  line.lang='en';
+  if (line.firstElementChild?.textContent!==cue.words[0]) line.replaceChildren();
+  while (line.childElementCount>cue.words.length) line.lastElementChild.remove();
+  for (const word of cue.words.slice(line.childElementCount)) {
+    const span=document.createElement('span');
+    span.textContent=line.childElementCount ? ' '+word : word;
+    line.append(span);
+  }
 }
-function typeLine() {
-  const age=clock-phraseStart;
-  if (age>6.8 && playing && !reduce.matches) nextPhrase();
-  const full = phrases[phraseIndex];
-  const count = reduce.matches || !playing ? full.length : Math.max(0,Math.floor((clock-phraseStart)*22));
-  if (line.textContent!==full.slice(0,count)) line.textContent=full.slice(0,count);
-  phrase.classList.toggle('typing',count<full.length);
-}
-phrase.addEventListener('click',()=>{nextPhrase();typeLine()});
 
 let noticeTimer;
 const notice=$('.notice');
@@ -283,7 +329,7 @@ function birthday() {
 
 const song=birthday();
 const sound=$('#sound');
-const play=$('#play');
+let startedWithSound=false;
 let playing=!reduce.matches;
 let audible=false;
 let freeTime=0;
@@ -296,12 +342,12 @@ function control(button,active,label) {
 }
 function syncControls() {
   control(sound,audible,audible?'Выключить звук':'Включить звук');
-  control(play,playing,playing?'Пауза':'Продолжить');
   document.body.style.setProperty('--motion',playing?'running':'paused');
 }
 function runMedia() {
   syncControls();
   edit.muted=!audible||!!song;
+  syncPhrase(edit.currentTime);
   if (!playing || document.hidden) {
     edit.pause();
     song?.pause();
@@ -315,6 +361,7 @@ function runMedia() {
       runMedia();
     } else {
       mediaFailed=true;
+      syncPhrase(0);
       edit.hidden=true;
       if (!song) sound.hidden=true;
       console.error('Видео недоступно',error);
@@ -330,20 +377,24 @@ function runMedia() {
 }
 sound.addEventListener('click',()=>{
   audible=!audible;
-  if(audible) playing=true;
+  if (audible && !startedWithSound && !song) edit.currentTime=0;
+  playing=audible||!reduce.matches;
   runMedia();
 });
-play.addEventListener('click',()=>{playing=!playing;runMedia()});
-$('#replay').addEventListener('click',()=>{
-  clock=freeTime=phraseIndex=phraseStart=0;
-  edit.currentTime=0;
-  if (song) song.currentTime=0;
-  playing=true;
-  runMedia();
+for (const event of ['playing','volumechange','seeked','ratechange','pause']) {
+  edit.addEventListener(event,()=>{
+    if (!edit.muted && !edit.paused) startedWithSound=true;
+    syncPhrase(edit.currentTime);
+  });
+}
+// Some WebKit builds seek to zero at the loop boundary and leave the element paused.
+edit.addEventListener('seeked',()=>{
+  if (playing && !document.hidden && edit.loop && edit.paused) runMedia();
 });
 document.addEventListener('visibilitychange',runMedia);
 reduce.addEventListener('change',()=>{
-  if (reduce.matches) playing=false;
+  if (reduce.matches) root.classList.remove('prelude','unveiling');
+  playing=audible||!reduce.matches;
   previousSpread=undefined;
   runMedia();
 });
@@ -351,8 +402,7 @@ document.addEventListener('keydown',e=>{
   if (e.target!==document.body || e.repeat) return;
   if (e.code==='Space'||e.key==='Enter') {
     e.preventDefault();
-    if(!audible) sound.click();
-    else play.click();
+    if(!sound.hidden) sound.click();
   }
 });
 $('.controls').hidden=false;
@@ -379,7 +429,12 @@ function loadModels() {
   }
 }
 models.addEventListener('webglcontextrestored',loadModels);
-loadModels();
+if (root.classList.contains('prelude')) {
+  requestAnimationFrame(()=>{
+    startEntrance();
+    setTimeout(loadModels,390);
+  });
+} else loadModels();
 let previous=performance.now();
 let rendered=-1;
 portraitMode.addEventListener('change',()=>{previousSpread=undefined});
@@ -392,14 +447,17 @@ function tick(now) {
   }
   const position=mediaFailed ? freeTime : edit.currentTime;
   const time=reduce.matches?0:clock;
-  drawDots(time,dt);
+  const elapsed=root.classList.contains('prelude')&&!reduce.matches ? (now-entrance)/1000 : Infinity;
+  drawDots(time,dt,elapsed);
   if (now-rendered>=1000/60-.8 || rendered<0) {
-    const step=rendered<0?0:Math.min(.1,(now-rendered)*.001);
+    const interval=rendered<0?0:(now-rendered)*.001;
+    if (interval>0 && interval<.25) frameInterval+=.18*(Math.min(.12,interval)-frameInterval);
+    const step=Math.min(.1,interval);
     rendered=now;
-    typeLine();
+    syncPhrase(position);
     reveal(position,time);
     drawDust(time,position-drop);
-    drawModels?.(time,step);
+    drawModels?.(time,step,elapsed);
     if (playing && (Math.abs(aimX-dx)+Math.abs(aimY-dy)>.05)) {
       dx+=(aimX-dx)*.12;
       dy+=(aimY-dy)*.12;

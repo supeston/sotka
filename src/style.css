@@ -28,7 +28,7 @@ svg,img {display:block}
 .backdrop {z-index:-3;background:radial-gradient(ellipse 55% 60% at 50% 36%,#dadada 0%,#f4f4f4 58%,white 100%);overflow:hidden}
 .backdrop video {
   display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%;opacity:.142;
-  filter:grayscale(1) contrast(1.12);mix-blend-mode:multiply;
+  mix-blend-mode:multiply;
   mask-image:radial-gradient(ellipse 68% 51% at 50% 28%,#000 9%,#000c 53%,transparent 100%);
 }
 #dust {z-index:-2}
@@ -39,7 +39,6 @@ header {
 header>* {pointer-events:auto}
 .signature {display:flex;align-items:center;gap:clamp(9px,1.6svh,20px);font-size:clamp(12px,1.65svh,21px);letter-spacing:-.055em;font-weight:650;min-height:40px}
 .signature img {width:clamp(49px,7.55svh,100px);height:auto;filter:brightness(0)}
-.controls {display:flex;gap:clamp(6px,.85svh,12px)}
 .controls button {
   display:grid;place-items:center;width:clamp(39px,4.6svh,61px);aspect-ratio:1;border-radius:50%;border:1px solid #0003;
   transition:color .25s,background .25s,transform .2s;
@@ -75,7 +74,7 @@ main {
   mask-image:linear-gradient(black 87%,#000e 91%,transparent 96%);
   animation:float 6s ease-in-out infinite;animation-play-state:var(--motion);
 }
-.portrait img {width:100%;height:auto;filter:url(#silver) grayscale(1);clip-path:url(#portrait-edge)}
+.portrait img {width:100%;height:auto;filter:url(#silver);clip-path:url(#portrait-edge)}
 .portrait::after {position:absolute;inset:0;clip-path:url(#portrait-edge);mix-blend-mode:overlay;opacity:.56}
 .portrait img.backup {clip-path:circle(42% at 50% 47.5%);filter:grayscale(1)}
 @keyframes float {0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-1.55%) rotate(1deg)}}
@@ -118,14 +117,20 @@ h1 {
   height:8.85cqw;display:flex;align-items:center;justify-content:center;
   font-size:max(13px,2.09cqw);font-weight:600;letter-spacing:-.052em;
 }
-#phrase {display:flex;align-items:center;gap:1.8cqw;min-height:42px;white-space:nowrap}
+#phrase {margin:0;display:flex;align-items:center;gap:1.8cqw;min-height:42px;white-space:nowrap}
 #phrase::before,#phrase::after {content:"";height:1px;width:3.1cqw;background:linear-gradient(to right,#0002,#000b)}
 #phrase::after {transform:rotate(180deg)}
-#phrase span {position:relative}
-#phrase span::after {
-  content:"";position:absolute;right:-.23em;top:.16em;height:1.02em;border-right:1.5px solid;opacity:0;
+#phrase>span {display:inline-flex;align-items:baseline;white-space:pre}
+#phrase .spoken {font-weight:650;letter-spacing:-.045em}
+.spoken span {display:inline-block;color:#555;transition:color .16s}
+.spoken span:last-child {color:#0a0a0a;animation:accent .2s cubic-bezier(.19,.87,.28,1.13)}
+#phrase .restored {animation:resolve .36s cubic-bezier(.18,.8,.24,1)}
+@keyframes accent {
+  from {opacity:.38;transform:translateY(.35em) scale(.88);filter:blur(1.5px)}
+  65% {opacity:1;transform:translateY(-.08em) scale(1.055)}
+  to {transform:none;filter:blur(0)}
 }
-.typing span::after {opacity:1!important}
+@keyframes resolve {from {opacity:0;transform:translateY(.38em);filter:blur(3px)}to {opacity:1;transform:none;filter:blur(0)}}
 nav {
   margin:0 auto;position:relative;display:grid;grid-template-columns:repeat(4,1fr);
   width:95.5cqw;height:25.4cqw;
@@ -139,9 +144,7 @@ nav {
   filter:drop-shadow(.2cqw .3cqw 0 #222);stroke:#292929;stroke-width:.5;
 }
 .live .model {visibility:hidden}
-@keyframes appear {from {opacity:0;transform:translateY(8px)}to {opacity:1;transform:translateY(0)}}
-.bio,nav {animation:appear .55s cubic-bezier(.16,.72,.25,1) both}
-nav {animation-delay:.1s}
+
 #models {position:absolute;left:0;top:-1cqw;width:100%;height:18cqw;pointer-events:none;z-index:2}
 .link>span {display:flex;align-items:center;gap:.42em}
 .link>span svg {height:.94em;width:.94em;stroke:currentColor;stroke-width:1.8;fill:none;transition:transform .25s}
@@ -205,7 +208,6 @@ nav {animation-delay:.1s}
 }
 @media (max-width:360px) {
   :root {--side:14px}
-  .controls {gap:4px}
 }
 @media (max-height:530px) and (orientation:landscape) {
   header {top:max(12px,env(safe-area-inset-top))}
@@ -216,6 +218,68 @@ nav {animation-delay:.1s}
   .bio {font-size:max(10px,2.5cqw)}
   .link {font-size:max(8px,2cqw)}
   .link small {margin-top:.3em}
+}
+.intro-mark {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .prelude {--ease:cubic-bezier(.19,.82,.21,1)}
+  .prelude .planet {translate:0 50%;transition:translate .94s var(--ease)}
+  .prelude .disc {
+    scale:.48;animation:ignite .64s cubic-bezier(.2,.88,.35,1);
+    transition:scale .9s var(--ease);
+  }
+  .prelude .disc::before {animation:ring 1.18s ease-in-out infinite}
+  .prelude .intro-mark {
+    display:block;z-index:2;position:absolute;top:50%;left:50%;translate:-50% -50%;width:29%;height:auto;
+    filter:brightness(0) invert(1);animation:imprint .42s .12s var(--ease) backwards;
+    transition:scale .3s var(--ease),opacity .22s,filter .28s;
+  }
+  .prelude .orbit {
+    scale:.46;rotate:-12deg;animation:swing .84s var(--ease) forwards;
+    transition:scale 1.03s var(--ease),rotate 1.03s var(--ease);
+  }
+  .prelude .orbit.near {border-color:#777}
+  .prelude .portrait {
+    opacity:0;translate:0 15%;scale:.77;transform-origin:50% 70%;clip-path:inset(100% -5% 0 -5%);
+    transition:clip-path .68s .11s var(--ease),opacity .3s .12s,scale .86s .11s var(--ease),translate .86s .11s var(--ease);
+  }
+  .prelude .glints {opacity:0;scale:.58;rotate:-24deg;transition:opacity .38s .38s,rotate .75s .3s var(--ease),scale .75s .3s cubic-bezier(.24,1.42,.45,1)}
+  .prelude .backdrop {opacity:.23;transition:opacity 1.31s}
+  .prelude .bio,.prelude header,.prelude .link {
+    opacity:0;translate:0 1.05em;transition:opacity .45s,translate .64s var(--ease);
+  }
+  .prelude header {translate:0 -1em}
+  .prelude .link {pointer-events:none}
+  .prelude:not(.unveiling) :is(h1,#models,#birthday) {visibility:hidden}
+  .prelude .link:nth-of-type(2) {--delay:.09s}
+  .prelude .link:nth-of-type(3) {--delay:.18s}
+  .prelude .link:last-child {--delay:.27s}
+  .unveiling .planet,.unveiling .portrait,.unveiling header,.unveiling .bio,.unveiling .link {translate:0 0}
+  .unveiling .intro-mark {opacity:0;scale:1.35;filter:brightness(0) invert(1) blur(7px)}
+  .unveiling .disc,.unveiling .orbit,.unveiling .portrait,.unveiling .glints {scale:1}
+  .unveiling .disc::before {animation:none}
+  .unveiling .orbit {animation:none;rotate:0deg}
+  .unveiling .glints {rotate:0deg}
+  .unveiling .portrait {clip-path:inset(-5% -5% 0 -5%)}
+  .unveiling .portrait,.unveiling .glints,.unveiling .backdrop,.unveiling .bio,.unveiling header,.unveiling .link {opacity:1}
+  .unveiling header {transition-delay:.17s}
+  .unveiling .bio {transition-delay:.68s}
+  .unveiling .link {transition-delay:calc(.96s + var(--delay,0s));pointer-events:auto}
+  .unveiling .art::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(107deg,transparent 39%,#fffc 49%,transparent 58%) no-repeat 200% 0 / 240% 100%;
+    mask-image:radial-gradient(closest-side,#000 36%,transparent);
+    animation:gloss .86s .14s ease-out both;
+  }
+  @keyframes ignite {
+    0% {scale:.035;opacity:.5}
+    18% {scale:.08;opacity:1}
+    74% {scale:.51}
+    100% {scale:.48}
+  }
+  @keyframes imprint {from {opacity:0;scale:.48;clip-path:inset(0 100% 0 0)}to {opacity:1;scale:1;clip-path:inset(0)}}
+  @keyframes ring {0%,100% {scale:1;opacity:.35}50% {scale:1.13;opacity:.85}}
+  @keyframes swing {from {opacity:0;rotate:-141deg;scale:.06}to {opacity:1;rotate:-12deg;scale:.46}}
+  @keyframes gloss {from {background-position:112% 0}to {background-position:-12% 0}}
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;transition:none!important}

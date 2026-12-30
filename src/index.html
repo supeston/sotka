@@ -13,7 +13,7 @@
   <link rel="preload" href="avatars/sotka.jpg" as="image" fetchpriority="high">
   <link rel="preload" href="fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <meta property="og:type" content="profile">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="Сотка — био @s0tkka | Sotka Bio">
@@ -49,7 +49,13 @@
       }
     }
   </script>
-  <script defer src="script.js"></script>
+  <script>
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('prelude');
+      setTimeout(() => document.documentElement.classList.remove('prelude'), 5500);
+    }
+  </script>
+  <script defer src="script.js?v=2"></script>
 </head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -68,24 +74,18 @@
     </defs>
   </svg>
   <div class="backdrop" aria-hidden="true">
-    <video id="edit" playsinline loop muted preload="none" src="edit.mp4"></video>
+    <video id="edit" playsinline loop muted preload="metadata" src="edit.mp4"></video>
   </div>
   <canvas id="dust" aria-hidden="true"></canvas>
   <header>
     <a class="signature" href="https://t.me/s0tkka" target="_blank" rel="noopener noreferrer" aria-label="Сотка в Telegram — @s0tkka">
       <img src="100.svg" alt="100" width="72" height="32">@s0tkka
     </a>
-    <div class="controls" role="group" aria-label="Управление фоном" hidden>
+    <div class="controls" hidden>
       <button id="sound" aria-label="Включить звук" title="Включить звук" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/>
           <path class="off" d="m16.5 10 5 5m0-5-5 5"/><path class="on" d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
         </svg>
-      </button>
-      <button id="replay" aria-label="Начать сначала" title="Начать сначала">
-        <svg viewBox="0 0 24 24"><path d="M3.5 4v6H10M4 10a8 8 0 1 1 1.2 7"/></svg>
-      </button>
-      <button id="play" aria-label="Пауза" title="Пауза" aria-pressed="true">
-        <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" class="on" d="M6 5h4v14H6zm8 0h4v14h-4z"/><path class="off" fill="currentColor" stroke="none" d="M6 4v16l14-8z"/></svg>
       </button>
     </div>
   </header>
@@ -98,6 +98,7 @@
         </div>
         <div class="planet">
           <div class="disc"></div>
+          <img class="intro-mark" alt="" aria-hidden="true" src="100.svg" width="72" height="32">
           <div class="orbit far"></div>
           <div class="portrait">
             <img id="avatar" src="avatars/sotka.jpg" fetchpriority="high" loading="eager" width="736" height="736" alt="Аватар Сотки" draggable="false">
@@ -119,12 +120,12 @@
         <canvas id="nickname" aria-hidden="true"></canvas>
       </h1>
       <div class="bio">
-        <button id="phrase" aria-label="Следующая фраза" title="Следующая фраза"><span>«Дельта это форс»</span></button>
+        <p id="phrase"><span>«Дельта это форс»</span></p>
       </div>
       <nav aria-label="Мои профили">
         <canvas id="models" aria-hidden="true"></canvas>
         <a class="link" href="https://t.me/s0tkka" target="_blank" rel="noopener noreferrer">
-          <svg class="model" aria-hidden="true" viewBox="0 0 100 100"><path d="M6 48L94 8 77 92 46 68 34 80 33 60 82 19 24 56Z"/></svg>
+          <svg class="model" aria-hidden="true" viewBox="0 0 100 100"><path d="M5 45Q45 27 89 10C96 7 99 10 98 17Q95 42 87 84Q85 94 77 90L43 67Q37 63 42 58L76 28Q79 24 74 27L34 53Q29 57 22 55L6 50Q0 48 5 45Z"/></svg>
           <span>Telegram<svg viewBox="0 0 20 20"><use href="#arrow"/></svg></span><small>@s0tkka</small>
         </a>
         <a class="link" href="https://www.tiktok.com/@real_pegas?_r=1&amp;_t=ZS-92qXsaREY7Q" target="_blank" rel="noopener noreferrer">
